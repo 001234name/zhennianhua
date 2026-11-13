@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>月供计算器 · 等额本息</title>
+  <title>月供计算器 · 等额本息 / 等本等息</title>
   <style>
     body { margin: 0; font-family: "PingFang SC", "Microsoft YaHei", sans-serif; background: #f4f1ea; color: #17262c; }
     main { max-width: 560px; margin: 48px auto; padding: 0 20px; }
@@ -12,31 +12,46 @@
     .card { background: #fffdf8; border: 1px solid #e4dccb; border-radius: 14px; padding: 22px; }
     label { display: block; font-size: 13px; font-weight: 600; margin: 14px 0 6px; }
     input { width: 100%; box-sizing: border-box; height: 44px; padding: 0 12px; font-size: 16px; border: 1px solid #cfc5ae; border-radius: 9px; }
+    .modes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
+    .modes label { margin: 0; padding: 10px; text-align: center; border-radius: 10px; background: #ebe5d8; cursor: pointer; font-weight: 600; }
+    .modes input { display: none; }
+    .modes input:checked + label { background: #0e5a52; color: #fffdf8; }
     button { margin-top: 18px; width: 100%; height: 44px; border: 0; border-radius: 999px; background: #0e5a52; color: #fffdf8; font-size: 15px; font-weight: 600; cursor: pointer; }
     .result { margin-top: 20px; display: none; }
     .result.on { display: block; }
     .row { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px dashed #e4dccb; font-size: 14px; }
     .row b { font-size: 18px; }
+    .note { margin-top: 12px; font-size: 12.5px; color: #63737a; }
     .err { color: #a92b1f; font-size: 13px; margin-top: 10px; }
   </style>
 </head>
 <body>
   <main>
     <h1>月供计算器</h1>
-    <p class="sub">等额本息：每月还一样的钱，算算月供和总利息。</p>
+    <p class="sub">支持等额本息与等本等息，算算每期还多少、一共多花多少钱。</p>
     <div class="card">
-      <label for="principal">借款本金（元）</label>
-      <input id="principal" type="number" min="1" placeholder="10000" />
+      <div class="modes">
+        <input type="radio" name="mode" id="mEqual" value="equal_installment" checked />
+        <label for="mEqual">等额本息</label>
+        <input type="radio" name="mode" id="mFlat" value="flat_fee" />
+        <label for="mFlat">等本等息</label>
+      </div>
+
+      <label for="principal">借款 / 分期本金（元）</label>
+      <input id="principal" type="number" min="1" placeholder="6999" />
       <label for="months">期数（月）</label>
       <input id="months" type="number" min="1" max="360" placeholder="12" />
-      <label for="rate">年利率（单利，%）</label>
-      <input id="rate" type="number" min="0" step="0.01" placeholder="7.2" />
+      <label for="param" id="paramLabel">年利率（单利，%）</label>
+      <input id="param" type="number" min="0" step="0.01" placeholder="7.2" />
+
       <button id="calcBtn" type="button">计算</button>
       <p class="err" id="err"></p>
       <div class="result" id="result">
-        <div class="row"><span>每期月供</span><b id="rPay"></b></div>
-        <div class="row"><span>总利息</span><b id="rInterest"></b></div>
+        <div class="row"><span>每期还款</span><b id="rPay"></b></div>
+        <div class="row"><span id="rCostLabel">总利息</span><b id="rCost"></b></div>
         <div class="row"><span>总还款</span><b id="rTotal"></b></div>
+        <div class="row" id="rAnnualRow" style="display:none"><span>折合年化</span><b id="rAnnual"></b></div>
+        <p class="note" id="note"></p>
       </div>
     </div>
   </main>
@@ -44,18 +59,43 @@
   <script>
     (function () {
       var fmt = new Intl.NumberFormat('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      var modes = document.getElementsByName('mode');
+      function currentMode() {
+        for (var i = 0; i < modes.length; i++) if (modes[i].checked) return modes[i].value;
+        return 'equal_installment';
+      }
+      function syncUi() {
+        var flat = currentMode() === 'flat_fee';
+        document.getElementById('paramLabel').textContent = flat ? '每期手续费率（月，%）' : '年利率（单利，%）';
+        document.getElementById('param').placeholder = flat ? '0.5' : '7.2';
+      }
+      for (var i = 0; i < modes.length; i++) modes[i].addEventListener('change', syncUi);
+      syncUi();
+
       document.getElementById('calcBtn').addEventListener('click', function () {
         var P = Number(document.getElementById('principal').value);
         var n = Number(document.getElementById('months').value);
-        var annual = Number(document.getElementById('rate').value) / 100;
+        var v = Number(document.getElementById('param').value);
         var err = document.getElementById('err');
-        var res = ZNH.solveEqualInstallment(P, n, annual);
-        if (!res.ok) { err.textContent = res.error; document.getElementById('result').classList.remove('on'); return; }
+        var box = document.getElementById('result');
+        var flat = currentMode() === 'flat_fee';
+        var res = flat ? ZNH.solveFlatFee(P, n, v / 100) : ZNH.solveEqualInstallment(P, n, v / 100);
+        if (!res.ok) { err.textContent = res.error; box.classList.remove('on'); return; }
         err.textContent = '';
         document.getElementById('rPay').textContent = '¥' + fmt.format(res.payment);
-        document.getElementById('rInterest').textContent = '¥' + fmt.format(res.totalInterest);
+        document.getElementById('rCostLabel').textContent = flat ? '总手续费' : '总利息';
+        document.getElementById('rCost').textContent = '¥' + fmt.format(res.totalCost);
         document.getElementById('rTotal').textContent = '¥' + fmt.format(res.totalPay);
-        document.getElementById('result').classList.add('on');
+        var annualRow = document.getElementById('rAnnualRow');
+        if (flat) {
+          annualRow.style.display = 'flex';
+          document.getElementById('rAnnual').textContent = (res.annualNominal * 100).toFixed(2) + '%';
+          document.getElementById('note').textContent = '折合年化 = 月费率 × 12。';
+        } else {
+          annualRow.style.display = 'none';
+          document.getElementById('note').textContent = '';
+        }
+        box.classList.add('on');
       });
     })();
   </script>
