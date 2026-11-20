@@ -1,0 +1,24 @@
+/* 真年化 v0.3 样式 */
+* { box-sizing: border-box; }
+body { margin: 0; font-family: "PingFang SC", "Microsoft YaHei", sans-serif; background: #f4f1ea; color: #17262c; }
+main { max-width: 620px; margin: 44px auto; padding: 0 20px; }
+.hero h1 { font-size: 32px; line-height: 1.25; margin: 0 0 8px; }
+.hero p { color: #63737a; margin: 0 0 22px; }
+.card { background: #fffdf8; border: 1px solid #e4dccb; border-radius: 16px; padding: 22px; }
+.modes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+.modes input { display: none; }
+.modes label { padding: 10px; text-align: center; border-radius: 10px; background: #ebe5d8; cursor: pointer; font-weight: 600; font-size: 14px; }
+.modes input:checked + label { background: #0e5a52; color: #fffdf8; }
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+label { display: block; font-size: 13px; font-weight: 600; margin: 12px 0 6px; }
+.grid label { margin-top: 0; }
+input { width: 100%; height: 44px; padding: 0 12px; font-size: 16px; border: 1px solid #cfc5ae; border-radius: 9px; }
+button { margin-top: 18px; width: 100%; height: 44px; border: 0; border-radius: 999px; background: #0e5a52; color: #fffdf8; font-size: 15px; font-weight: 600; cursor: pointer; }
+.err { color: #a92b1f; font-size: 13px; margin: 10px 0 0; min-height: 18px; }
+.result { display: none; margin-top: 8px; padding-top: 14px; border-top: 1px dashed #cfc5ae; }
+.result.on { display: block; }
+.big-label { margin: 0; font-size: 12.5px; color: #63737a; }
+.big { margin: 2px 0 4px; font-size: 46px; font-weight: 800; color: #0a423c; }
+.explain { margin: 0 0 8px; font-size: 13px; color: #63737a; }
+.row { display: flex; justify-content: space-between; padding: 9px 0; border-bottom: 1px dashed #e4dccb; font-size: 14px; }
+.row b { font-size: 17px; }
