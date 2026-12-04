@@ -3,88 +3,148 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>真年化 · 把每期手续费翻译成真实年化</title>
+  <title>真年化 · 把每期手续费翻译成真实年化利率</title>
+  <meta name="description" content="输入本金、期数与还款方式（等本等息 / 等额本息 / 先息后本），按 IRR 口径算出真实年化利率、总费用与还款计划，三个方案并排对比。无需登录，数据只存本机。" />
+  <meta name="theme-color" content="#0e5a52" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230e5a52'/%3E%3Ctext x='32' y='44' font-size='34' font-weight='700' text-anchor='middle' fill='%23fdf8ef' font-family='Arial'%3E%25%3C/text%3E%3C/svg%3E" />
   <link rel="stylesheet" href="assets/style.css" />
 </head>
 <body>
-  <main>
-    <header class="hero">
-      <h1>月费率 0.5%，真的是年化 6% 吗？</h1>
-      <p>填本金、期数和还款方式，按 IRR 口径算出真实年化。</p>
-    </header>
+  <a class="skip-link" href="#workspace">跳到计算区</a>
 
-    <div class="card">
-      <div class="modes">
-        <input type="radio" name="mode" id="mFlat" value="flat_fee" checked />
-        <label for="mFlat">等本等息（手续费）</label>
-        <input type="radio" name="mode" id="mEqual" value="equal_installment" />
-        <label for="mEqual">等额本息</label>
-      </div>
-
-      <div class="grid">
-        <div>
-          <label for="principal">本金（元）</label>
-          <input id="principal" type="number" min="1" placeholder="6999" />
-        </div>
-        <div>
-          <label for="months">期数（月）</label>
-          <input id="months" type="number" min="1" max="120" placeholder="12" />
-        </div>
-      </div>
-      <label for="param" id="paramLabel">每期手续费率（月，%）</label>
-      <input id="param" type="number" min="0" step="0.01" placeholder="0.5" />
-      <button id="calcBtn" type="button">算真实年化</button>
-      <p class="err" id="err"></p>
-
-      <div class="result" id="result">
-        <p class="big-label">真实年化（单利，IRR×12）</p>
-        <p class="big" id="rAnnual"></p>
-        <p class="explain" id="explain"></p>
-        <div class="row"><span>每期还款</span><b id="rPay"></b></div>
-        <div class="row"><span>总费用</span><b id="rCost"></b></div>
-        <div class="row"><span>总还款</span><b id="rTotal"></b></div>
-        <div class="row"><span>有效年化（复利）</span><b id="rEffective"></b></div>
-      </div>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="#" aria-label="真年化 首页">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 40 40" width="36" height="36" role="img">
+            <rect x="1" y="1" width="38" height="38" rx="11" fill="#0e5a52"/>
+            <circle cx="14.5" cy="14" r="4.2" fill="none" stroke="#fdf8ef" stroke-width="2.6"/>
+            <circle cx="25.5" cy="26" r="4.2" fill="none" stroke="#fdf8ef" stroke-width="2.6"/>
+            <path d="M26.5 10.5L13.5 29.5" stroke="#e9b949" stroke-width="2.8" stroke-linecap="round"/>
+          </svg>
+        </span>
+        <span class="brand-text">
+          <strong>真年化</strong>
+          <small>把每期手续费，翻译成年化利率</small>
+        </span>
+      </a>
+      <nav class="topnav" aria-label="页面导航">
+        <span class="privacy-chip" title="纯前端页面，不联网、不登录">
+          <svg viewBox="0 0 20 20" width="14" height="14" aria-hidden="true"><path d="M10 1.8 3.6 4.3v4.4c0 4 2.7 7.4 6.4 9.5 3.7-2.1 6.4-5.5 6.4-9.5V4.3L10 1.8Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="m7.2 9.9 2 2 3.6-3.9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          不用登录 · 断网也能算
+        </span>
+      </nav>
     </div>
-  </main>
-  <script src="assets/calc.js"></script>
-  <script>
-    (function () {
-      var fmt = new Intl.NumberFormat('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-      var modes = document.getElementsByName('mode');
-      function currentMode() {
-        for (var i = 0; i < modes.length; i++) if (modes[i].checked) return modes[i].value;
-        return 'flat_fee';
-      }
-      function syncUi() {
-        var flat = currentMode() === 'flat_fee';
-        document.getElementById('paramLabel').textContent = flat ? '每期手续费率（月，%）' : '年利率（单利，%）';
-        document.getElementById('param').placeholder = flat ? '0.5' : '7.2';
-      }
-      for (var i = 0; i < modes.length; i++) modes[i].addEventListener('change', syncUi);
-      syncUi();
+  </header>
 
-      document.getElementById('calcBtn').addEventListener('click', function () {
-        var P = Number(document.getElementById('principal').value);
-        var n = Number(document.getElementById('months').value);
-        var v = Number(document.getElementById('param').value);
-        var err = document.getElementById('err');
-        var box = document.getElementById('result');
-        var flat = currentMode() === 'flat_fee';
-        var res = flat ? ZNH.solveFlatFee(P, n, v / 100) : ZNH.solveEqualInstallment(P, n, v / 100);
-        if (!res.ok) { err.textContent = res.error; box.classList.remove('on'); return; }
-        err.textContent = '';
-        document.getElementById('rAnnual').textContent = (res.annualSimple * 100).toFixed(2) + '%';
-        document.getElementById('explain').innerHTML = flat
-          ? '表面费率（月费率×12）是 ' + (res.nominalRate * 100).toFixed(2) + '%，真实年化是它的 ' + res.multiple.toFixed(2) + ' 倍。'
-          : '等额本息按年利率（单利）换算，月利率 = 年利率 ÷ 12。';
-        document.getElementById('rPay').textContent = '¥' + fmt.format(res.payment);
-        document.getElementById('rCost').textContent = '¥' + fmt.format(res.totalCost);
-        document.getElementById('rTotal').textContent = '¥' + fmt.format(res.totalPay);
-        document.getElementById('rEffective').textContent = (res.annualEffective * 100).toFixed(2) + '%';
-        box.classList.add('on');
-      });
-    })();
-  </script>
+  <main>
+    <section class="hero" aria-labelledby="heroTitle">
+      <p class="eyebrow">分期 · 账单分期 · 消费贷 利率翻译器</p>
+      <h1 id="heroTitle">月费率 0.5%，<br />真的是<span class="hl">年化 6%</span> 吗？</h1>
+      <p class="lede">
+        把账单上的「每期手续费」「每期还款额」「每月利息」填进来，30 秒算出按监管口径（IRR）折算的
+        <strong>真实年化</strong>，三种还款方式还能放在一张表里比。
+      </p>
+    </section>
+
+    <section class="workspace" id="workspace" aria-label="计算工作台">
+      <!-- 左：输入 -->
+      <form class="panel form-panel" id="planForm" novalidate autocomplete="off">
+        <div class="panel-head">
+          <h2><span class="step">1</span>填一个方案</h2>
+          <span class="panel-note">最多同时对比 3 个</span>
+        </div>
+
+        <div class="field">
+          <label for="planName">方案名称 <small>选填</small></label>
+          <input id="planName" name="planName" type="text" maxlength="20" placeholder="如：手机分期 / 某银行消费贷" />
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="principal">分期本金（元）</label>
+            <div class="input-wrap">
+              <input id="principal" name="principal" type="number" inputmode="decimal" min="1" step="0.01" placeholder="6999" required />
+              <span class="affix">元</span>
+            </div>
+          </div>
+          <div class="field">
+            <label for="months">期数（月）</label>
+            <div class="input-wrap">
+              <input id="months" name="months" type="number" inputmode="numeric" min="1" max="120" step="1" placeholder="12" required />
+              <span class="affix">期</span>
+            </div>
+          </div>
+        </div>
+
+        <fieldset class="field mode-field">
+          <legend>还款方式</legend>
+          <div class="segmented" role="radiogroup" aria-label="还款方式">
+            <label><input type="radio" name="mode" value="flat_fee" checked /><span>等本等息</span></label>
+            <label><input type="radio" name="mode" value="equal_installment" /><span>等额本息</span></label>
+            <label><input type="radio" name="mode" value="interest_first" /><span>先息后本</span></label>
+          </div>
+          <p class="hint" id="modeHint"></p>
+        </fieldset>
+
+        <div class="field">
+          <label for="paramValue" id="paramLabel">每期手续费率（月，%）</label>
+          <div class="input-wrap">
+            <input id="paramValue" name="paramValue" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.5" required />
+            <span class="affix" id="paramSuffix">%/期</span>
+          </div>
+          <p class="hint" id="paramHint"></p>
+        </div>
+
+        <p class="form-error" id="formError" role="alert" aria-live="polite"></p>
+
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary" id="addBtn">
+            <span class="btn-label">加入对比</span>
+            <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M10 4v12M4 10h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          </button>
+        </div>
+      </form>
+
+      <!-- 右：结果 -->
+      <section class="panel result-panel" aria-labelledby="resultTitle">
+        <div class="panel-head">
+          <h2 id="resultTitle"><span class="step">2</span>看真实年化</h2>
+          <span class="panel-note">IRR 口径 · 单利年化 = 月利率 × 12</span>
+        </div>
+        <div class="cards" id="cards" aria-live="polite"></div>
+        <div class="compare" id="compareWrap" hidden>
+          <h3>放在一张表里比</h3>
+          <div class="table-scroll">
+            <table class="compare-table" id="compareTable"></table>
+          </div>
+          <p class="table-foot" id="compareFoot"></p>
+        </div>
+      </section>
+    </section>
+
+    <!-- 还款计划 -->
+    <section class="panel schedule-panel" aria-labelledby="scheduleTitle">
+      <div class="panel-head">
+        <h2 id="scheduleTitle"><span class="step">3</span>逐期还款计划</h2>
+      </div>
+      <div class="plan-tabs" id="planTabs" role="tablist" aria-label="选择要查看还款计划的方案"></div>
+      <div class="table-scroll schedule-scroll">
+        <table class="schedule-table" id="scheduleTable"></table>
+      </div>
+      <p class="table-foot">金额四舍五入到分；等额本息末期本金以账面余额为准，因此末期利息可能有几分钱尾差。</p>
+    </section>
+
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+      <span>真年化 <span class="ver">v0.4.0</span></span>
+      <span>纯前端静态页 · 断网也能算</span>
+    </div>
+  </footer>
+
+  <script src="assets/calc.js"></script>
+  <script src="assets/app.js"></script>
 </body>
 </html>
