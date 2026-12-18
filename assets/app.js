@@ -1,11 +1,17 @@
 /* 真年化 · 界面逻辑 (app.js)
-   依赖 calc.js 暴露的全局 ZNH；纯前端页面，不发起任何网络请求。 */
+   依赖 calc.js 暴露的全局 ZNH；数据只写入浏览器 localStorage，不发起任何网络请求。 */
 (function () {
   'use strict';
 
   var ZNH = window.ZNH;
+  var STORAGE_KEY = 'znh.plans.v1';
   var MAX_PLANS = 3;
+  var VERSION = 'v1.0.0';
 
+  var EXAMPLES = [
+    { name: '手机分期 · 示例', principal: 6999, months: 12, mode: 'flat_fee', value: 0.5 },
+    { name: '消费贷 · 示例', principal: 7000, months: 12, mode: 'equal_installment', value: 623.5 }
+  ];
 
   var MODE_UI = {
     flat_fee: {
@@ -42,9 +48,10 @@
     form: $('planForm'), name: $('planName'), principal: $('principal'), months: $('months'),
     paramLabel: $('paramLabel'), paramValue: $('paramValue'), paramSuffix: $('paramSuffix'),
     paramHint: $('paramHint'), modeHint: $('modeHint'), formError: $('formError'),
-    addBtn: $('addBtn'),
+    addBtn: $('addBtn'), demoBtn: $('demoBtn'), clearBtn: $('clearBtn'),
     cards: $('cards'), compareWrap: $('compareWrap'), compareTable: $('compareTable'),
-    compareFoot: $('compareFoot'), planTabs: $('planTabs'), scheduleTable: $('scheduleTable')
+    compareFoot: $('compareFoot'), planTabs: $('planTabs'), scheduleTable: $('scheduleTable'), scheduleSummary: $('scheduleSummary'),
+    csvBtn: $('csvBtn'), verTag: $('verTag')
   };
 
   var moneyFmt = new Intl.NumberFormat('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -62,6 +69,45 @@
   function currentMode() {
     var checked = els.form.querySelector('input[name="mode"]:checked');
     return checked ? checked.value : 'flat_fee';
+  }
+
+  /* ---------- 存取 ---------- */
+  function save() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ plans: state.plans, selectedId: state.selectedId }));
+    } catch (e) { /* 隐私模式下写入失败不影响本次使用 */ }
+  }
+  function load() {
+    var raw = null;
+    try { raw = localStorage.getItem(STORAGE_KEY); } catch (e) { raw = null; }
+    if (raw === null) {
+      state.plans = EXAMPLES.map(function (p) { return Object.assign({ id: uid() }, p); });
+      state.selectedId = state.plans[0].id;
+      save();
+      return;
+    }
+    try {
+      var data = JSON.parse(raw);
+      var plans = Array.isArray(data.plans) ? data.plans.slice(0, MAX_PLANS) : [];
+      state.plans = plans.filter(function (p) {
+        return p && typeof p.name === 'string' && typeof p.mode === 'string';
+      }).map(function (p) {
+        return {
+          id: p.id || uid(),
+          name: p.name.slice(0, 20) || '未命名方案',
+          principal: Number(p.principal),
+          months: Number(p.months),
+          mode: p.mode,
+          value: Number(p.value)
+        };
+      });
+      state.selectedId = data.selectedId && state.plans.some(function (p) { return p.id === data.selectedId; })
+        ? data.selectedId
+        : (state.plans[0] ? state.plans[0].id : null);
+    } catch (e) {
+      state.plans = [];
+      state.selectedId = null;
+    }
   }
 
   /* ---------- 表单交互 ---------- */
@@ -115,6 +161,7 @@
     state.plans.push(plan);
     state.selectedId = plan.id;
     els.name.value = '';
+    save();
     render();
     els.paramValue.focus();
   }
@@ -142,7 +189,7 @@
   function renderCards() {
     var results = state.results;
     if (!results.length) {
-      els.cards.innerHTML = '<div class="empty"><b>还没有方案</b>在左边填一个，看看 6999 元分 12 期到底是多少年化。</div>';
+      els.cards.innerHTML = '<div class="empty"><b>还没有方案</b>在左边填一个，或点「恢复示例」看看 6999 元分 12 期到底是多少年化。</div>';
       return;
     }
     var minCost = Math.min.apply(null, results.map(function (r) { return r.totalCost; }));
@@ -235,8 +282,11 @@
     if (!results.length) {
       els.planTabs.innerHTML = '';
       els.scheduleTable.innerHTML = '<tbody><tr><td style="text-align:center;color:var(--muted);padding:28px 12px">先添加一个方案，这里会逐期列出本金、费用和剩余本金。</td></tr></tbody>';
+      els.scheduleSummary.innerHTML = '';
+      els.csvBtn.disabled = true;
       return;
     }
+    els.csvBtn.disabled = false;
     var current = results.filter(function (r) { return r.id === state.selectedId; })[0] || results[0];
     state.selectedId = current.id;
 
@@ -252,6 +302,11 @@
     els.scheduleTable.innerHTML =
       '<thead><tr><th>期数</th><th>每期还款（元）</th><th>其中本金（元）</th><th>其中费用（元）</th><th>剩余本金（元）</th></tr></thead>' +
       '<tbody>' + rows + '</tbody>';
+    els.scheduleSummary.innerHTML =
+      '<span>合计还款<b>' + money(current.totalRepay) + '</b></span>' +
+      '<span>本金<b>' + money(current.principal) + '</b></span>' +
+      '<span>费用<b>' + money(current.totalCost) + '</b></span>' +
+      '<span>共<b>' + current.months + '</b>期</span>';
   }
 
   /* ---------- 渲染入口 ---------- */
@@ -296,13 +351,15 @@
     if (removeBtn) {
       var rid = removeBtn.getAttribute('data-remove');
       state.plans = state.plans.filter(function (p) { return p.id !== rid; });
-        render();
+      save();
+      render();
       return;
     }
     var viewBtn = e.target.closest('[data-view]');
     if (viewBtn) {
       state.selectedId = viewBtn.getAttribute('data-view');
-        render();
+      save();
+      render();
       $('scheduleTitle').scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
   });
@@ -311,12 +368,55 @@
     var tab = e.target.closest('[data-tab]');
     if (!tab) return;
     state.selectedId = tab.getAttribute('data-tab');
+    save();
     render();
   });
 
+  els.demoBtn.addEventListener('click', function () {
+    clearError();
+    state.plans = EXAMPLES.map(function (p) { return Object.assign({ id: uid() }, p); });
+    state.selectedId = state.plans[0].id;
+    save();
+    render();
+  });
+
+  els.clearBtn.addEventListener('click', function () {
+    clearError();
+    state.plans = [];
+    state.selectedId = null;
+    save();
+    render();
+  });
+
+  els.csvBtn.addEventListener('click', function () {
+    var r = state.results.filter(function (x) { return x.id === state.selectedId; })[0];
+    if (!r) return;
+    var lines = [];
+    lines.push('方案,' + r.name.replace(/,/g, '，'));
+    lines.push('还款方式,' + ZNH.MODES[r.mode].label);
+    lines.push('本金(元),' + r.principal.toFixed(2));
+    lines.push('期数(月),' + r.months);
+    lines.push('真实年化(单利),' + pct(r.annualSimple));
+    lines.push('有效年化(复利),' + pct(r.annualEffective));
+    lines.push('总费用(元),' + r.totalCost.toFixed(2));
+    lines.push('');
+    lines.push('期数,每期还款(元),其中本金(元),其中费用(元),剩余本金(元)');
+    r.schedule.forEach(function (s) {
+      lines.push([s.k, s.payment.toFixed(2), s.principal.toFixed(2), s.cost.toFixed(2), s.remaining.toFixed(2)].join(','));
+    });
+    lines.push(['合计', r.totalRepay.toFixed(2), r.principal.toFixed(2), r.totalCost.toFixed(2), '0.00'].join(','));
+    var blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = '真年化-还款计划-' + r.name.replace(/[\\/:*?"<>|\s]+/g, '_') + '.csv';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  });
+
   /* ---------- 启动 ---------- */
-  state.plans = [];
-  state.selectedId = null;
+  els.verTag.textContent = VERSION;
+  load();
   applyModeUi();
   render();
 })();
