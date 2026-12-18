@@ -6,7 +6,7 @@
   var ZNH = window.ZNH;
   var STORAGE_KEY = 'znh.plans.v1';
   var MAX_PLANS = 3;
-  var VERSION = 'v1.0.0';
+  var VERSION = 'v1.0.1';
 
   var EXAMPLES = [
     { name: '手机分期 · 示例', principal: 6999, months: 12, mode: 'flat_fee', value: 0.5 },

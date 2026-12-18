@@ -25,7 +25,7 @@
 
 ## 怎么用
 
-**在线使用**：打开部署地址（见仓库 About 或下方 Release 说明），或把仓库下载后双击 `index.html`（零依赖，断网也能算）。
+**在线使用**：打开 <https://001234name.github.io/zhennianhua/>（也可在仓库 About 找到），或把仓库下载后双击 `index.html`（零依赖，断网也能算）。
 
 **三步操作**
 
@@ -53,8 +53,9 @@ node tests/calc.test.mjs
 
 ## 去哪下载
 
-- **在线版**：Git 仓库的 Pages / 静态托管地址（见《产品交付信息》页）；
-- **Release 安装包（离线可用）**：[Releases 最新版](../../releases/latest)，下载 `zhennianhua-v1.0.0.zip`，解压后双击里面的 `index.html` 即可，不需要安装任何东西。
+- **在线版**：<https://001234name.github.io/zhennianhua/>（GitHub Pages，打开即用）；
+- **Release 安装包（离线可用）**：[Releases 最新版](../../releases/latest)，下载 `zhennianhua-v1.0.1.zip`，解压后双击里面的 `index.html` 即可，不需要安装任何东西。
+- **备用下载**：若 GitHub 访问较慢或打不开，可用 Pages 同文件副本 <https://001234name.github.io/zhennianhua/downloads/zhennianhua-v1.0.1.zip>（与 Release 附件内容一致）。
 
 ## 口径与参考线
 
@@ -69,7 +70,8 @@ node tests/calc.test.mjs
 - 等额本息需要你输入账单上的「每期应还」来反算利率，页面不直接猜你的利率；
 - 金额四舍五入到分，等额本息末期本金以账面余额为准，末期利息可能有几分钱尾差；
 - 结果只是数学估算，用于利率换算与金融素养教育，不构成借贷建议或要约；
-- 方案只保存在你当前浏览器的 `localStorage` 里，换设备或清除浏览器数据后不同步。
+- 方案只保存在你当前浏览器的 `localStorage` 里，换设备或清除浏览器数据后不同步；
+- 页面不加载任何外部脚本、字体或统计代码，在线版与离线包完全一致。
 
 ## 项目结构
 
